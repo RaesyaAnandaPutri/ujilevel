@@ -6,8 +6,25 @@ import 'package:app1/screens/edit_pet_screen.dart';
 
 class PetCard extends StatelessWidget {
   final PetModel pet;
+  final String berat;
+  final String jenisKelamin;
+  final String catatan;
+  final String ras;
+  final String jenisHewan;
+  
+  // 💡 TAMBAHAN: Callback fungsi untuk memicu aksi hapus di HomeScreen
+  final VoidCallback? onDelete;
 
-  const PetCard({super.key, required this.pet});
+  const PetCard({
+    super.key,
+    required this.pet,
+    required this.berat,
+    required this.jenisKelamin,
+    required this.catatan,
+    required this.ras,
+    required this.jenisHewan,
+    this.onDelete, // Sifatnya opsional agar tidak memutus fungsi lain
+  });
 
   Widget _buildPetImage() {
     if (pet.isLocalFile ?? false) {
@@ -24,67 +41,123 @@ class PetCard extends StatelessWidget {
     );
   }
 
+  // 💡 TAMBAHAN: Fungsi pembangun dialog konfirmasi hapus
+  void _showDeleteDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (BuildContext ctx) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Row(
+            children: [
+              Icon(Icons.warning_amber_rounded, color: Colors.red),
+              SizedBox(width: 10),
+              Text('Hapus Data', style: TextStyle(fontWeight: FontWeight.w800)),
+            ],
+          ),
+          content: Text('Apakah kamu yakin ingin menghapus ${pet.name} dari daftar peliharaan?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Batal', style: TextStyle(color: Colors.grey, fontWeight: FontWeight.w600)),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(ctx); // Tutup dialog
+                if (onDelete != null) {
+                  onDelete!(); // Jalankan fungsi hapus di HomeScreen
+                }
+              },
+              child: const Text('Hapus', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 160,
-      height: 220, 
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20), 
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start, 
-        children: [
-          Container(
-            height: 150, 
-            width: double.infinity, 
-            decoration: const BoxDecoration(
-              color: Color(0xFFDBEFF8), 
-              borderRadius: BorderRadius.vertical(top: Radius.circular(20)), 
+    // 💡 PERBAIKAN UTAMA: Bungkus Container dengan GestureDetector untuk mendeteksi Long Press
+    return GestureDetector(
+      onLongPress: () => _showDeleteDialog(context),
+      child: Container(
+        width: 160,
+        height: 220, 
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20), 
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.06),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
-            child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-              child: _buildPetImage(), 
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, 
+          children: [
+            Container(
+              height: 150, 
+              width: double.infinity, 
+              decoration: const BoxDecoration(
+                color: Color(0xFFDBEFF8), 
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)), 
+              ),
+              child: ClipRRect(
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                child: _buildPetImage(), 
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14), 
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  pet.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis, 
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF1A1A1A)),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  pet.age,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF9E9E9E)),
-                ),
-              ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14), 
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    pet.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis, 
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF1A1A1A)),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    pet.age,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF9E9E9E)),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-// ── DETAIL PET SCREEN (STATEFUL AGAR DI-REFRESH REALTIME) ──
+// ════════════════════════════════════════════════════
+// DETAIL PET SCREEN (STATEFUL) — MENGGUNAKAN DATA SINKRON
+// ════════════════════════════════════════════════════
 class DetailPetScreen extends StatefulWidget {
   final PetModel pet;
+  final String berat;
+  final String jenisKelamin;
+  final String catatan;
+  final String ras;
+  final String jenisHewan;
 
-  const DetailPetScreen({super.key, required this.pet});
+  const DetailPetScreen({
+    super.key,
+    required this.pet,
+    required this.berat,
+    required this.jenisKelamin,
+    required this.catatan,
+    required this.ras,
+    required this.jenisHewan,
+  });
 
   @override
   State<DetailPetScreen> createState() => _DetailPetScreenState();
@@ -92,11 +165,21 @@ class DetailPetScreen extends StatefulWidget {
 
 class _DetailPetScreenState extends State<DetailPetScreen> {
   late PetModel _currentPet;
+  late String _currentBerat;
+  late String _currentJenisKelamin;
+  late String _currentCatatan;
+  late String _currentRas;
+  late String _currentJenisHewan;
 
   @override
   void initState() {
     super.initState();
     _currentPet = widget.pet;
+    _currentBerat = widget.berat;
+    _currentJenisKelamin = widget.jenisKelamin;
+    _currentCatatan = widget.catatan;
+    _currentRas = widget.ras;
+    _currentJenisHewan = widget.jenisHewan;
   }
 
   Widget _buildDetailAvatar() {
@@ -147,14 +230,23 @@ class _DetailPetScreenState extends State<DetailPetScreen> {
                             child: IconButton(
                               padding: EdgeInsets.zero,
                               icon: const Icon(Icons.arrow_back_ios_new, size: 16, color: Colors.black),
-                              onPressed: () => Navigator.pop(context, _currentPet), // Lempar objek baru ke Home
+                              onPressed: () {
+                                Navigator.pop(context, {
+                                  'pet': _currentPet,
+                                  'berat': _currentBerat,
+                                  'jenisKelamin': _currentJenisKelamin,
+                                  'catatan': _currentCatatan,
+                                  'ras': _currentRas,
+                                  'jenisHewan': _currentJenisHewan,
+                                });
+                              },
                             ),
                           ),
-                          Container(
-                            width: 40, height: 40,
-                            decoration: BoxDecoration(color: Colors.white.withOpacity(0.6), shape: BoxShape.circle),
-                            child: const Icon(Icons.more_horiz, color: Colors.black),
-                          ),
+                          // Container(
+                          //   width: 40, height: 40,
+                          //   decoration: BoxDecoration(color: Colors.white.withOpacity(0.6), shape: BoxShape.circle),
+                          //   child: const Icon(Icons.more_horiz, color: Colors.black),
+                          // ),
                         ],
                       ),
                     ),
@@ -187,8 +279,8 @@ class _DetailPetScreenState extends State<DetailPetScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   _buildInfoBox(_currentPet.age, 'Umur'), 
-                  _buildInfoBox(_currentPet.weight ?? '-', 'Berat'), 
-                  _buildInfoBox(_currentPet.gender ?? '-', 'Jenis\nKelamin'), 
+                  _buildInfoBox(_currentBerat, 'Berat'), 
+                  _buildInfoBox(_currentJenisKelamin, 'Jenis\nKelamin'), 
                 ],
               ),
             ),
@@ -202,7 +294,7 @@ class _DetailPetScreenState extends State<DetailPetScreen> {
                   const SizedBox(height: 16),
                   _buildNoteTile(
                     icon: Icons.format_list_bulleted_rounded,
-                    text: _currentPet.specialNotes ?? 'Tidak ada catatan khusus', 
+                    text: _currentCatatan.isNotEmpty ? _currentCatatan : 'Tidak ada catatan khusus', 
                     bgColor: const Color(0xFFFDE8D7),
                     iconBgColor: const Color(0xFFFF8C42),
                   ),
@@ -213,15 +305,32 @@ class _DetailPetScreenState extends State<DetailPetScreen> {
                     bgColor: const Color(0xFFE0D9FF),
                     iconBgColor: const Color(0xFF7C5CFC),
                     onTap: () async {
-                      // Ambil Map kiriman EditPetScreen
                       final Map<String, dynamic>? hasilEdit = await Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (context) => EditPetScreen(pet: _currentPet)),
+                        MaterialPageRoute(
+                          builder: (context) => EditPetScreen(
+                            pet: _currentPet,
+                            nama: _currentPet.name,
+                            umur: _currentPet.age,
+                            ras: _currentRas,
+                            berat: _currentBerat,
+                            jenisKelamin: _currentJenisKelamin,
+                            catatan: _currentCatatan,
+                            jenisHewan: _currentJenisHewan,
+                          ),
+                        ),
                       );
 
-                      if (hasilEdit != null && hasilEdit['pet'] != null) {
+                      if (hasilEdit != null) {
                         setState(() {
-                          _currentPet = hasilEdit['pet'] as PetModel;
+                          if (hasilEdit['pet'] != null) {
+                            _currentPet = hasilEdit['pet'] as PetModel;
+                          }
+                          _currentBerat = hasilEdit['berat'] ?? _currentBerat;
+                          _currentJenisKelamin = hasilEdit['jenisKelamin'] ?? _currentJenisKelamin;
+                          _currentCatatan = hasilEdit['catatan'] ?? _currentCatatan;
+                          _currentRas = hasilEdit['ras'] ?? _currentRas;
+                          _currentJenisHewan = hasilEdit['jenisHewan'] ?? _currentJenisHewan;
                         });
                       }
                     },
